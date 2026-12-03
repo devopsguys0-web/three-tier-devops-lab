@@ -1,27 +1,48 @@
-name: Three Tier Application CI
+name: CI and publish images
 
 on:
+  pull_request:
   push:
     branches:
       - main
 
-  pull_request:
-    branches:
-      - main
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-south-1
 
 jobs:
-  build:
+  build-push:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Display project information
-        run: echo "Three Tier DevOps Project"
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Verify frontend folder
-        run: ls app/frontend
+      - name: Login to Amazon ECR
+        id: login
+        uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Verify backend folder
-        run: ls app/backend
+      - name: Build and push backend
+        env:
+          REGISTRY: ${{ steps.login.outputs.registry }}
+          SHA: ${{ github.sha }}
+        run: |
+          docker build -t $REGISTRY/task-backend:$SHA app/backend
+          docker push $REGISTRY/task-backend:$SHA
+
+      - name: Build and push frontend
+        env:
+          REGISTRY: ${{ steps.login.outputs.registry }}
+          SHA: ${{ github.sha }}
+        run: |
+          docker build -t $REGISTRY/task-frontend:$SHA app/frontend
+          docker push $REGISTRY/task-frontend:$SHA
