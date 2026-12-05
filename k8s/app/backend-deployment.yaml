@@ -19,6 +19,6 @@ spec:
     spec:
       containers:
         - name: backend
-          image: python:3.12-slim
+          image: three-tier-backend:v1
           ports:
             - containerPort: 8000

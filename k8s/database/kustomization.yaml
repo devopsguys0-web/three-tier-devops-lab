@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - postgres-service.yaml
   - postgres-statefulset.yaml
+  - gp3-storageclass.yaml
